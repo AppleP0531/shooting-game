@@ -2189,6 +2189,16 @@ package "shooting_game" {
                 ~ crit: boolean
                 ~ age: double
             }
+
+            class DotPopupBuffer {
+                + {static} INTERVAL: double = 0.5 <<数字を出す間隔(秒)>>
+                - pending: double <<まだ数字にしていないダメージの合計>>
+                - timer: double <<最初にためてからの経過時間(秒)>>
+                --
+                + add(amount: double): void <<0以下は無視>>
+                + update(dt: double, active: boolean): double <<間隔を過ぎたらためた量を返す。active=falseなら即出し切る>>
+                + getPending(): double
+            }
         }
 
         package "stage" {
@@ -2530,6 +2540,8 @@ package "shooting_game" {
                 # status: StatusSet <<かかっている特殊効果(毒・炎・鈍足・感電・脆弱)>>
                 - shotData: List<ShotConfig>
                 - shotBullet: Map<BulletKinds, List<Integer>>
+                - dotPopup: DotPopupBuffer <<継続ダメージの数字をまとめる>>
+                - dotHit: boolean <<dotDamage の処理中だけtrue>>
                 --
                 + Ship(owner: ShipKinds, type: String, mode: ColorMode, level: int, pos: Vector2)
                 + update(dt: double): void
@@ -3910,7 +3922,10 @@ package "shooting_game" {
             --
             + {static} of(kind: Kind): BufferedImage <<ダミー画像(1枚)。img/null/<要素>.png があればそれ、なければ render>>
             + {static} frames(kind: Kind, count: int): BufferedImage[] <<使うコマ数ぶんに並べたダミー(同じ絵)>>
-            + {static} render(kind: Kind): BufferedImage <<「?」入りの市松模様をコードで描く>>
+            + {static} isShip(kind: Kind): boolean <<船(自機・敵・ボス)か>>
+            + {static} silhouette(kind: Kind): Shape <<船の種類ごとの機体の形(船でなければ null)>>
+            + {static} render(kind: Kind): BufferedImage <<「?」入りの市松模様をコードで描く(船は機体の形で切り抜く)>>
+            - {static} drawQuestion(g: Graphics2D, fontSize: int): void <<中央に影つきの「?」を描く>>
         }
 
         enum NullImage.Kind {
@@ -4431,6 +4446,7 @@ shooting_game.gameScene.stage.DifficultyService ..> shooting_game.gameScene.stag
 shooting_game.gameScene.GameManager ..> shooting_game.gameScene.stage.DifficultyService
 shooting_game.gameScene.GameManager --> shooting_game.gameScene.damage.DamagePopupManager
 shooting_game.gameScene.ship.Ship ..> shooting_game.gameScene.damage.DamagePopupManager
+shooting_game.gameScene.ship.Ship --> shooting_game.gameScene.damage.DotPopupBuffer
 shooting_game.gameScene.damage.DamagePopupManager ..> shooting_game.utils.GameSettings
 shooting_game.gameScene.ship.ShipManager ..> shooting_game.domain.dex.DexService
 shooting_game.encyclopediaScene.EncyclopediaManager ..> shooting_game.domain.dex.DexService
