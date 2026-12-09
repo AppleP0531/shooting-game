@@ -37,6 +37,7 @@ public final class SettingManager extends JPanel implements Manager {
     private JButton quitBtn;
     private final Map<Integer, JButton> fpsBtns = new LinkedHashMap<>();
     private final Map<Boolean, JButton> damageTextBtns = new LinkedHashMap<>();
+    private final Map<Boolean, JButton> damageCompactBtns = new LinkedHashMap<>();
 
     private SettingManager() {
         SettingManager.instance = this;
@@ -70,8 +71,12 @@ public final class SettingManager extends JPanel implements Manager {
         gbc.gridy = 1;
         content.add(createDamageTextRow(), gbc);
 
-        // Shift中の移動速度(バーで割合を決める)
+        // ダメージ数字の大きい数を「万」「億」にまとめるか(ON/OFF)
         gbc.gridy = 2;
+        content.add(createDamageCompactRow(), gbc);
+
+        // Shift中の移動速度(バーで割合を決める)
+        gbc.gridy = 3;
         content.add(createSlowRateRow(), gbc);
 
         // ゲーム終了ボタン(確認のあと、ウィンドウを閉じるときと同じ処理でデータを保存して終了)
@@ -82,7 +87,7 @@ public final class SettingManager extends JPanel implements Manager {
         quitBtn.setPreferredSize(
                 new Dimension((int) quitBtn.getWidth(), (int) quitBtn.getHeight()));
         quitBtn.addActionListener(e -> confirmQuit());
-        gbc.gridy = 3;
+        gbc.gridy = 4;
         content.add(quitBtn, gbc);
     }
 
@@ -207,6 +212,44 @@ public final class SettingManager extends JPanel implements Manager {
     }
 
     /**
+     * ダメージ数字のまとめ方の行(「万・億でまとめる」の文字と、ON / OFF のボタン)
+     * OFFのときはカンマ区切りの全桁で出す。
+     */
+    private JPanel createDamageCompactRow() {
+        double adj = ShootingGameMain.getScreenSizeAdj();
+        JPanel row = new JPanel(new FlowLayout(FlowLayout.CENTER, (int) (6 * adj), 0));
+        row.setOpaque(false);
+
+        JLabel label = new JLabel("万・億でまとめる");
+        label.setForeground(Color.WHITE);
+        label.setFont(label.getFont().deriveFont(Font.BOLD, (float) (14 * adj)));
+        row.add(label);
+
+        for (boolean enabled : new boolean[] { true, false }) {
+            JButton btn = toggleBtn("/static/img/UI/settingScene/" + (enabled ? "on" : "off"),
+                    new Vector2(60 * adj, 30 * adj), enabled ? "ON" : "OFF");
+            btn.setPreferredSize(new Dimension((int) (60 * adj), (int) (30 * adj)));
+            btn.setMargin(new Insets(0, 0, 0, 0));
+            btn.addActionListener(e -> {
+                GameSettings.setDamageCompactEnabled(enabled);
+                updateDamageCompactButtons();
+            });
+            damageCompactBtns.put(enabled, btn);
+            row.add(btn);
+        }
+        updateDamageCompactButtons();
+        return row;
+    }
+
+    /**
+     * 今のまとめ方のボタンを強調する
+     */
+    private void updateDamageCompactButtons() {
+        boolean current = GameSettings.isDamageCompactEnabled();
+        damageCompactBtns.forEach((enabled, btn) -> showSelected(btn, enabled == current, enabled ? "ON" : "OFF"));
+    }
+
+    /**
      * 今の設定のボタンを強調する
      */
     private void updateDamageTextButtons() {
@@ -257,6 +300,7 @@ public final class SettingManager extends JPanel implements Manager {
     public void setup() {
         updateFpsButtons();
         updateDamageTextButtons();
+        updateDamageCompactButtons();
     }
 
     @Override

@@ -8,6 +8,7 @@ import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 
 import com.game.shooting_game.ShootingGameMain;
@@ -19,7 +20,8 @@ import com.game.shooting_game.utils.GameSettings;
 /**
  * ダメージ数字の表示
  * 船がダメージを受けたとき、機体の上に数字を出し、上へ浮かびながら薄く消える。
- * 累計にはせず、1回の被弾ごとに1つの数字を出す。大きい数は「万」「億」にまとめる。会心は大きく橙色で「!」付き。
+ * 累計にはせず、1回の被弾ごとに1つの数字を出す。会心は大きく橙色で「!」付き。
+ * 大きい数は、設定画面の「万・億でまとめる」がONなら「万」「億」「兆」にまとめ、OFF(既定)ならカンマ区切りの全桁で出す。
  * 設定画面の「ダメージ表記」がOFFのときは出さない。
  */
 public final class DamagePopupManager implements Manager {
@@ -103,13 +105,20 @@ public final class DamagePopupManager implements Manager {
     }
 
     /**
-     * 数字の文字(大きい数は、読みやすいよう「万」「億」にまとめる。会心は「!」付き)
-     * 例: 9,999 → 9999 / 227,426 → 22.7万 / 120,000,000 → 1.2億
+     * 数字の文字(会心は「!」付き。1未満は1にする)
+     * まとめるとき: 9,999 → 9999 / 227,426 → 22.7万 / 120,000,000 → 1.2億
+     * まとめないとき: 9,999 → 9,999 / 227,426 → 227,426 / 120,000,000 → 120,000,000
+     *
+     * @param amount  ダメージ量
+     * @param crit    会心か
+     * @param compact 1万以上を「万」「億」「兆」にまとめるか(false ならカンマ区切りの全桁)
      */
-    static String format(double amount, boolean crit) {
+    static String format(double amount, boolean crit, boolean compact) {
         long n = Math.max(1, Math.round(amount));
         String s;
-        if (n < 10_000)
+        if (!compact)
+            s = String.format(Locale.ROOT, "%,d", n);
+        else if (n < 10_000)
             s = String.valueOf(n);
         else if (n < 100_000_000L)
             s = trim(n / 10_000.0) + "万";
@@ -122,7 +131,7 @@ public final class DamagePopupManager implements Manager {
 
     /** 小数1桁(ただし、100以上は整数)で、末尾の「.0」は付けない */
     private static String trim(double v) {
-        String s = v >= 100 ? String.valueOf(Math.round(v)) : String.format("%.1f", v);
+        String s = v >= 100 ? String.valueOf(Math.round(v)) : String.format(Locale.ROOT, "%.1f", v);
         return s.endsWith(".0") ? s.substring(0, s.length() - 2) : s;
     }
 
@@ -146,6 +155,7 @@ public final class DamagePopupManager implements Manager {
         Graphics2D g2 = (Graphics2D) g.create();
         g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
         double adj = ShootingGameMain.getScreenSizeAdj();
+        boolean compact = GameSettings.isDamageCompactEnabled();
 
         for (Popup p : new ArrayList<>(popups)) {
             // 上へ浮かぶ(はじめは速く、だんだん遅く)
@@ -161,7 +171,7 @@ public final class DamagePopupManager implements Manager {
 
             g2.setFont(new Font(Font.SANS_SERIF, Font.BOLD, (int) size));
             FontMetrics fm = g2.getFontMetrics();
-            String text = format(p.amount, p.crit);
+            String text = format(p.amount, p.crit, compact);
             int x = (int) (p.x - fm.stringWidth(text) / 2.0);
             int y = (int) (p.y - rise);
 

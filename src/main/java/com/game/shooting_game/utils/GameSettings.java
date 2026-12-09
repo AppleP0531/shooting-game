@@ -63,6 +63,23 @@ public final class GameSettings {
         save();
     }
 
+    /**
+     * ダメージ数字の大きい数を「万」「億」「兆」にまとめるか(既定はまとめない=カンマ区切りの全桁)
+     */
+    public static boolean isDamageCompactEnabled() {
+        load();
+        return Boolean.parseBoolean(props.getProperty("damageCompact", "false"));
+    }
+
+    /**
+     * ダメージ数字を「万」「億」「兆」にまとめるかを保存する
+     */
+    public static void setDamageCompactEnabled(boolean enabled) {
+        load();
+        props.setProperty("damageCompact", String.valueOf(enabled));
+        save();
+    }
+
     public static final int SLOW_PERCENT_MIN = 10;
     public static final int SLOW_PERCENT_MAX = 90;
     public static final int DEFAULT_SLOW_PERCENT = 50;

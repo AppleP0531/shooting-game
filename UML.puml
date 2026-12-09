@@ -740,6 +740,7 @@ package "shooting_game" {
             - quitBtn: JButton
             - fpsBtns: Map<Integer, JButton>
             - damageTextBtns: Map<Boolean, JButton>
+            - damageCompactBtns: Map<Boolean, JButton>
             --
             - SettingManager()
             + initComponents(): void
@@ -749,11 +750,13 @@ package "shooting_game" {
             + draw(g: Graphics): void
             - createFpsRow(): JPanel
             - createDamageTextRow(): JPanel
+            - createDamageCompactRow(): JPanel <<ダメージ数字を万・億でまとめるかの ON/OFF の行>>
             - createSlowRateRow(): JPanel <<Shift中の低速移動の割合を決める JSlider>>
             - toggleBtn(basePath: String, size: Vector2, text: String): JButton <<選べる絵のボタン。img/UI/settingScene/ の「基本パス.png」と「基本パス_on.png」を使う>>
             - {static} showSelected(btn: JButton, selected: boolean, text: String): void <<選ばれているかで絵を切り替える(絵がなければ文字を[ ]で囲む)>>
             - updateFpsButtons(): void
             - updateDamageTextButtons(): void
+            - updateDamageCompactButtons(): void
             - confirmQuit(): void
         }
         
@@ -2179,6 +2182,7 @@ package "shooting_game" {
                 + setup(): void
                 + update(dt: double): void
                 + draw(g: Graphics): void
+                ~ {static} format(amount: double, crit: boolean, compact: boolean): String <<compact=true で万・億・兆にまとめ、false ならカンマ区切りの全桁>>
             }
 
             class Popup <<DamagePopupManager内部>> {
@@ -3797,6 +3801,8 @@ package "shooting_game" {
             + {static} setFps(fps: int): void
             + {static} isDamageTextEnabled(): boolean
             + {static} setDamageTextEnabled(enabled: boolean): void
+            + {static} isDamageCompactEnabled(): boolean <<キー damageCompact、既定 false>>
+            + {static} setDamageCompactEnabled(enabled: boolean): void
             + {static} getSlowPercent(): int <<Shift中の移動速度の割合(%)>>
             + {static} setSlowPercent(percent: int): void
             - {static} load(): void
