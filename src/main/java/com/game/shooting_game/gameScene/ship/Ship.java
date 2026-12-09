@@ -21,6 +21,7 @@ import com.game.shooting_game.SceneManager;
 import com.game.shooting_game.SceneManager.SceneType;
 import com.game.shooting_game.ShootingGameMain;
 import com.game.shooting_game.gameScene.damage.DamagePopupManager;
+import com.game.shooting_game.gameScene.damage.DotPopupBuffer;
 import com.game.shooting_game.gameScene.GameManager;
 import com.game.shooting_game.gameScene.GameManager.ColorMode;
 import com.game.shooting_game.gameScene.bullet.BulletFactory;
@@ -328,18 +329,30 @@ public abstract class Ship implements Moveable, GameObject, Entity {
      * 特殊効果の時間を進め、継続ダメージを与える(実際の経過時間で呼ぶ。動きが止まっていても進む)
      */
     public void tickStatus(double dt) {
-        if (status.isEmpty())
-            return;
-        double fraction = status.update(dt);
-        if (fraction > 0 && hp > 0)
-            dotDamage(maxHp * fraction);
+        if (!status.isEmpty()) {
+            double fraction = status.update(dt);
+            if (fraction > 0 && hp > 0)
+                dotDamage(maxHp * fraction);
+        }
+        // 継続ダメージの数字は、まとめて間隔をあけて出す(効果が切れたり倒れたりしたら、残りをすぐ出す)
+        double shown = dotPopup.update(dt, !status.isEmpty() && hp > 0);
+        if (shown > 0)
+            DamagePopupManager.getInstance().add(this, shown, false);
     }
+
+    private final DotPopupBuffer dotPopup = new DotPopupBuffer(); // 継続ダメージの数字をまとめる
+    private boolean dotHit; // dotDamage の処理中だけtrue(数字をすぐには出さず、dotPopup にためる)
 
     /**
      * 継続ダメージ(毒・炎。無敵時間やシールドを使わない)
      */
     protected void dotDamage(double amount) {
-        addDamage(amount);
+        dotHit = true;
+        try {
+            addDamage(amount);
+        } finally {
+            dotHit = false;
+        }
     }
 
     /**
@@ -618,7 +631,10 @@ public abstract class Ship implements Moveable, GameObject, Entity {
         if (shieldTimer <= 0) {
             damage *= status.damageTakenRate(); // 脆弱の間は増える
             hp -= damage;
-            DamagePopupManager.getInstance().add(this, damage, critHit);
+            if (dotHit)
+                dotPopup.add(damage); // 継続ダメージは毎フレーム入るので、数字はまとめて tickStatus で出す
+            else
+                DamagePopupManager.getInstance().add(this, damage, critHit);
         }
     }
 
